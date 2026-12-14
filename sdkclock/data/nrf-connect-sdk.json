@@ -1,0 +1,19 @@
+{
+ "name": "nRF Connect SDK",
+ "vendor": "Nordic Semiconductor",
+ "as_of": "2026-12-14",
+ "policy": "LTS releases (from v3.4.0) are maintained for at least five years. No end-of-life date is published for other releases.",
+ "sources": [
+  "https://nrfconnectdocs.nordicsemi.com/ncs/latest/nrf/releases_and_maturity/ncs_release_model/lts_releases.html"
+ ],
+ "releases": [
+  {
+   "version": "3.4",
+   "released": "2026-07-01",
+   "eol": "2031-07-01",
+   "lts": true,
+   "eol_basis": "policy: at least 5 years (lower bound)"
+  }
+ ],
+ "supported_only_listed": false
+}

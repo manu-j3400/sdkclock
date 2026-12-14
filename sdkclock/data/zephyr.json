@@ -1,0 +1,41 @@
+{
+ "name": "Zephyr",
+ "vendor": "Zephyr Project",
+ "as_of": "2026-12-14",
+ "policy": "LTS releases come every 2.5 to 3 years and are maintained for about 5 years; regular releases for about one year. Releases older than the supported list are end of life.",
+ "sources": [
+  "https://docs.zephyrproject.org/latest/releases/index.html",
+  "https://docs.zephyrproject.org/latest/project/release_process.html"
+ ],
+ "releases": [
+  {
+   "version": "2.7",
+   "released": "2021-10-16",
+   "eol": "2025-01-26",
+   "lts": true,
+   "eol_basis": "published EOL"
+  },
+  {
+   "version": "3.7",
+   "released": "2024-07-26",
+   "eol": "2029-07-27",
+   "lts": true,
+   "eol_basis": "published EOL"
+  },
+  {
+   "version": "4.4",
+   "released": "2026-04-14",
+   "eol": "2027-04-12",
+   "lts": false,
+   "eol_basis": "published EOL"
+  },
+  {
+   "version": "4.5",
+   "released": "2026-10-28",
+   "eol": "2027-10-28",
+   "lts": false,
+   "eol_basis": "published EOL"
+  }
+ ],
+ "supported_only_listed": true
+}

@@ -1,0 +1,77 @@
+{
+ "name": "ESP-IDF",
+ "vendor": "Espressif",
+ "as_of": "2026-12-14",
+ "policy": "Every major and minor release is supported for 30 months after its first stable release: 12 months of service, then 18 months of high-severity and security fixes only.",
+ "sources": [
+  "https://github.com/espressif/esp-idf/blob/master/SUPPORT_POLICY.md",
+  "https://documentation.espressif.com/AR2025-007_End-of-Life_Advisory_for_ESP-IDF_v5.1_Release_Branch_EN.html",
+  "release dates: git tags vX.Y in github.com/espressif/esp-idf"
+ ],
+ "releases": [
+  {
+   "version": "4.4",
+   "released": "2022-01-24",
+   "eol": "2024-07-24",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.0",
+   "released": "2022-12-01",
+   "eol": "2025-06-01",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.1",
+   "released": "2023-06-28",
+   "eol": "2025-12-28",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.2",
+   "released": "2024-02-12",
+   "eol": "2026-08-12",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.3",
+   "released": "2024-07-18",
+   "eol": "2027-01-18",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.4",
+   "released": "2024-12-31",
+   "eol": "2027-06-30",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "5.5",
+   "released": "2025-07-18",
+   "eol": "2028-01-18",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "6.0",
+   "released": "2026-03-19",
+   "eol": "2028-09-19",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  },
+  {
+   "version": "6.1",
+   "released": "2026-08-25",
+   "eol": "2029-02-25",
+   "lts": false,
+   "eol_basis": "policy: 30 months after first stable release"
+  }
+ ],
+ "supported_only_listed": true
+}
