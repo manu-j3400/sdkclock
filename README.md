@@ -30,8 +30,8 @@ Run on public firmware with a December 2027 launch and a five-year period (suppo
 | --- | --- | --- |
 | ZMK | Zephyr 4.1 (`v4.1.0+zmk-fixes`) | already end of life |
 | MeshCore | PlatformIO espressif32 6.11.0 -> Arduino-ESP32 2.0.17 -> ESP-IDF 4.4 | end of life since July 2024 |
-| OpenMQTTGateway | espressif32 6.10.0 (IDF 4.4) for some boards, pioarduino 55.03.39 (IDF 5.5) for others | end of life / 59 months uncovered |
-| WLED | pioarduino 55.03.37 -> ESP-IDF 5.5 | ends January 2028: 59 months uncovered |
+| OpenMQTTGateway | espressif32 6.10.0 (IDF 4.4) for some boards, pioarduino 55.03.39 (IDF 5.5) for others | end of life / 60 months uncovered |
+| WLED | pioarduino 55.03.37 -> ESP-IDF 5.5 | ends January 2028: 60 months uncovered |
 | ESPHome | ESP-IDF 6.1.1 | ends February 2029: 47 months uncovered |
 
 Every PlatformIO `espressif32` release from 6.0 to 6.13 ships an Arduino-ESP32 2.0.x core, built on ESP-IDF 4.4, which reached end of life in July 2024.
