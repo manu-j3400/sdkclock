@@ -1,3 +1,3 @@
 """Check whether the SDKs under a firmware project outlive its promised support period."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

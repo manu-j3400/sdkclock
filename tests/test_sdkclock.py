@@ -76,3 +76,38 @@ def test_west_fork_suffix(tmp_path):
         "manifest:\n  projects:\n    - name: zephyr\n      remote: zmkfirmware\n      revision: v4.1.0+zmk-fixes\n")
     rows = assess(detect(tmp_path), dt.date(2032, 12, 31), TODAY)
     assert (rows[0].detection.version, rows[0].status) == ("4.1.0", "eol")
+
+
+def test_platformio_arduino_platform_release(tmp_path):
+    (tmp_path / "platformio.ini").write_text(
+        "[common]\nplat = espressif32 @ 6.5.0\n\n[env:board]\nplatform = ${common.plat}\nframework = arduino\n")
+    rows = assess(detect(tmp_path), dt.date(2032, 12, 31), TODAY)
+    assert (rows[0].detection.version, rows[0].status) == ("4.4", "eol")
+    assert "Arduino-ESP32 2.0.14" in rows[0].detection.evidence
+
+
+def test_pioarduino_and_extends(tmp_path):
+    (tmp_path / "platformio.ini").write_text(
+        "[base]\nplatform = https://github.com/pioarduino/platform-espressif32/releases/download/"
+        "55.03.313/platform-espressif32.zip ; IDF 5.5\nframework = arduino\n\n[env:s3]\nextends = base\n")
+    rows = assess(detect(tmp_path), dt.date(2032, 12, 31), TODAY)
+    assert (rows[0].detection.version, rows[0].eol) == ("5.5", dt.date(2028, 1, 18))
+
+
+def test_platformio_espidf_framework_and_floor(tmp_path):
+    (tmp_path / "platformio.ini").write_text(
+        "[env:a]\nplatform = espressif32@^6.13.0\nframework = espidf\n")
+    rows = assess(detect(tmp_path), dt.date(2032, 12, 31), TODAY)
+    assert rows[0].detection.version == "5.5.3" and rows[0].status == "allows_gap"
+
+
+def test_extra_configs_are_merged(tmp_path):
+    (tmp_path / "platformio.ini").write_text(
+        "[platformio]\nextra_configs =\n  variants/*/platformio.ini\n\n[base]\nframework = arduino\n")
+    v = tmp_path / "variants" / "boardx"
+    v.mkdir(parents=True)
+    (v / "platformio.ini").write_text("[env:boardx]\nextends = base\nplatform = platformio/espressif32@6.11.0\n")
+    rows = assess(detect(tmp_path), dt.date(2032, 12, 31), TODAY)
+    assert len(rows) == 1
+    assert rows[0].detection.path == "variants/boardx/platformio.ini"
+    assert rows[0].detection.version == "4.4"

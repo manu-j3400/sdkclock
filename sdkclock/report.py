@@ -56,7 +56,9 @@ def assess(detections: list[Detection], support_end: dt.date, today: dt.date) ->
             if p.unlisted_is_eol:
                 why = ("older than every release still listed" if older
                        else "not in the vendor's list of supported releases")
-                rows.append(Row(d, p.name, None, "eol", months_between(today, support_end),
+                if not d.exact:
+                    why += "; version is a minimum requirement, not a pin"
+                rows.append(Row(d, p.name, None, "eol" if d.exact else "allows_eol", months_between(today, support_end),
                                 f"{why}: treated as end of life", cov, "", p.sources))
             else:
                 rows.append(Row(d, p.name, None, "unknown", 0,

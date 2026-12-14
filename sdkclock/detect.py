@@ -7,6 +7,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .platformio import detect_ini, load_project
+
 SKIP_DIRS = {".git", "node_modules", "build", ".pio", "managed_components", "__pycache__", ".venv"}
 
 
@@ -32,9 +34,6 @@ RULES: list[tuple[str, re.Pattern[str], re.Pattern[str], bool]] = [
     # idf_component.yml gives a requirement such as ">=5.1".
     ("esp-idf", re.compile(r"^idf_component\.yml$"),
      re.compile(r"^\s*idf:\s*(?:\n\s*version:\s*)?[\"']?[>=~^]*\s*" + _V, re.MULTILINE), False),
-    # PlatformIO: framework-espidf package pinned to an IDF release.
-    ("esp-idf", re.compile(r"^platformio\.ini$"),
-     re.compile(r"framework-espidf[^\n]*?" + _V), True),
     # Zephyr and nRF Connect SDK manifests.
     # (west.yml manifests are parsed by _west() below.)
     # A vendored Zephyr tree carries a VERSION file.
@@ -74,9 +73,23 @@ def detect(root: str | Path) -> list[Detection]:
     root = Path(root)
     out: list[Detection] = []
     seen: set[tuple[str, str, str]] = set()
+    pio_used: set[Path] = set()  # files already read as another platformio.ini's extra_configs
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for name in filenames:
+            if name == "platformio.ini":
+                path = Path(dirpath) / name
+                if path.resolve() in pio_used:
+                    continue
+                try:
+                    secs, used = load_project(path, root)
+                except OSError:
+                    continue
+                pio_used |= used
+                for version, line, origin, ev, exact in detect_ini(secs):
+                    if ("esp-idf", version, origin) not in seen:
+                        seen.add(("esp-idf", version, origin))
+                        out.append(Detection("esp-idf", version, origin, line, ev, exact))
             if re.match(r"^west\.ya?ml$", name):
                 path = Path(dirpath) / name
                 try:
