@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--today", type=_month, help=argparse.SUPPRESS)
     ap.add_argument("--version", action="version", version=f"sdkclock {__version__}")
     a = ap.parse_args(argv)
-    today = a.today or dt.datetime.now(dt.UTC).date()
+    today = a.today or dt.datetime.now(dt.timezone.utc).date()
     end = support_end_for(a.market, a.years)
     rows = assess(detect(a.path), end, today)
     if a.format == "json":
