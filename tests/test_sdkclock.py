@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 
 from sdkclock.cli import main
 from sdkclock.detect import detect
@@ -111,3 +112,72 @@ def test_extra_configs_are_merged(tmp_path):
     assert len(rows) == 1
     assert rows[0].detection.path == "variants/boardx/platformio.ini"
     assert rows[0].detection.version == "4.4"
+
+
+def test_lib_dep_formats():
+    from sdkclock.sbom import parse_lib_dep
+    a = parse_lib_dep("densaugeo/base64 @ ~1.4.0")
+    assert (a["group"], a["name"], a["version"], a["pinned"]) == ("densaugeo", "base64", "1.4.0", False)
+    assert a["purl"] == "pkg:generic/platformio/densaugeo/base64@1.4.0"
+    b = parse_lib_dep("https://github.com/netmindz/esp_dmx/#ed12a29")
+    assert b["purl"] == "pkg:github/netmindz/esp_dmx@ed12a29" and b["pinned"]
+    c = parse_lib_dep("ESPAsyncWebServerWLED = git+https://github.com/Aircoookie/ESPAsyncWebServer.git#v2.4.2")
+    assert c["purl"] == "pkg:github/Aircoookie/ESPAsyncWebServer@v2.4.2"
+    d = parse_lib_dep("https://github.com/owner/lib/archive/refs/tags/1.2.3.zip")
+    assert d["version"] == "1.2.3"
+    assert parse_lib_dep("-D FOO=1") is None
+    e = parse_lib_dep("Wire")
+    assert (e["name"], e["version"], e["pinned"]) == ("Wire", None, False)
+
+
+def test_sbom_for_environment(tmp_path):
+    from sdkclock.sbom import build, environments
+    (tmp_path / "platformio.ini").write_text(
+        "[common]\nlibs =\n  bblanchon/ArduinoJson @ 7.2.1\n  https://github.com/me/thing.git#abc123\n\n"
+        "[env:board]\nplatform = espressif32 @ 6.11.0\nframework = arduino\nlib_deps = ${common.libs}\n  Wire\n")
+    lib = tmp_path / "lib" / "mylib"
+    lib.mkdir(parents=True)
+    (lib / "library.properties").write_text("name=MyLib\nversion=0.3.0\n")
+    envs = environments(tmp_path)
+    assert [e[1] for e in envs] == ["env:board"]
+    bom = build(tmp_path, *envs[0])
+    names = [(c["name"], c.get("version")) for c in bom["components"]]
+    assert ("platform-espressif32", "6.11.0") in names
+    assert ("arduino-esp32", "2.0.17") in names and ("esp-idf", "4.4") in names
+    assert ("ArduinoJson", "7.2.1") in names and ("thing", "abc123") in names
+    assert ("Wire", None) in names and ("MyLib", "0.3.0") in names
+    assert bom["specVersion"] == "1.6" and bom["metadata"]["component"]["name"] == "board"
+    top = bom["dependencies"][0]
+    assert top["ref"] == "product:board" and len(top["dependsOn"]) == len(bom["components"])
+
+
+def test_sbom_cli_writes_directory(tmp_path, capsys):
+    (tmp_path / "platformio.ini").write_text(
+        "[env:a]\nplatform = espressif32@6.11.0\nframework = arduino\n\n[env:b]\nplatform = espressif32@6.11.0\n"
+        "framework = espidf\n")
+    out = tmp_path / "boms"
+    assert main(["sbom", str(tmp_path), "-o", str(out)]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["a.cdx.json", "b.cdx.json"]
+
+
+def test_other_platforms_and_nested_vendored(tmp_path):
+    from sdkclock.sbom import build, environments
+    (tmp_path / "platformio.ini").write_text(
+        "[env:nrf]\nplatform = nordicnrf52@10.6.0\nframework = arduino\nlib_extra_dirs = libs/extra\n")
+    for p in ["lib/lib_basic/NeoPixelBus", "libs/extra/Foo"]:
+        (tmp_path / p).mkdir(parents=True)
+        (tmp_path / p / "library.json").write_text(json.dumps({"name": p.split("/")[-1], "version": "1.0.0"}))
+    bom = build(tmp_path, *environments(tmp_path)[0])
+    got = {(c["name"], c.get("version")) for c in bom["components"]}
+    assert ("platform-nordicnrf52", "10.6.0") in got
+    assert ("NeoPixelBus", "1.0.0") in got and ("Foo", "1.0.0") in got
+
+
+def test_sbom_cli_duplicate_env_names(tmp_path):
+    for sub in ["", "examples/two"]:
+        d = tmp_path / sub
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "platformio.ini").write_text("[env:esp32dev]\nplatform = espressif32@6.11.0\nframework = arduino\n")
+    out = tmp_path / "boms"
+    assert main(["sbom", str(tmp_path), "-o", str(out)]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["examples__two__esp32dev.cdx.json", "root__esp32dev.cdx.json"]

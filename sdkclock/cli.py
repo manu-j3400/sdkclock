@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import sys
 
 from . import __version__
@@ -67,8 +68,66 @@ def _md(rows: list[Row], market: dt.date, years: int, end: dt.date) -> str:
     return "\n".join(out) + "\n"
 
 
+def sbom_main(argv: list[str]) -> int:
+    from pathlib import Path
+
+    from .sbom import build, environments
+
+    ap = argparse.ArgumentParser(
+        prog="sdkclock sbom",
+        description="Write a CycloneDX 1.6 SBOM for each PlatformIO environment (EU CRA Annex I, Part II (1)).")
+    ap.add_argument("path", help="firmware repository")
+    ap.add_argument("--env", help="only this environment (name without 'env:')")
+    ap.add_argument("-o", "--output", help="file for one environment, or a directory for several (default: stdout "
+                                           "for one environment, ./sbom/ for several)")
+    ap.add_argument("--list", action="store_true", help="list the environments and exit")
+    a = ap.parse_args(argv)
+    envs = environments(a.path)
+    if a.env:
+        envs = [e for e in envs if e[1] == f"env:{a.env}"]
+    if a.list:
+        for ini, env, _ in envs:
+            print(f"{env[4:]}\t{ini.relative_to(a.path)}")
+        return 0
+    if not envs:
+        print("No PlatformIO environments found" + (f" named {a.env}" if a.env else "") + ".", file=sys.stderr)
+        return 2
+    if len(envs) == 1 and not (a.output and Path(a.output).is_dir()):
+        ini, env, secs = envs[0]
+        text = json.dumps(build(a.path, ini, env, secs), indent=2) + "\n"
+        if a.output:
+            Path(a.output).write_text(text)
+        else:
+            sys.stdout.write(text)
+        return 0
+    outdir = Path(a.output or "sbom")
+    outdir.mkdir(parents=True, exist_ok=True)
+    written: set[str] = set()
+    counts: dict[str, int] = {}
+    for _, env, _ in envs:
+        counts[env] = counts.get(env, 0) + 1
+    for ini, env, secs in envs:
+        name = env[4:]
+        if counts[env] > 1:  # same env name in several platformio.ini projects: prefix the project folder
+            rel = ini.parent.relative_to(a.path)
+            name = f"{'root' if str(rel) == '.' else rel.as_posix().replace('/', '__')}__{name}"
+        name = re.sub(r"[^\w.-]", "_", name)
+        bom = build(a.path, ini, env, secs)
+        target, i = outdir / f"{name}.cdx.json", 2
+        while target.name in written:  # names that differ only in characters the cleanup replaced
+            target, i = outdir / f"{name}-{i}.cdx.json", i + 1
+        written.add(target.name)
+        target.write_text(json.dumps(bom, indent=2) + "\n")
+        print(f"{target}: {len(bom['components'])} components", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="sdkclock", description=__doc__)
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["sbom"]:
+        return sbom_main(argv[1:])
+    ap = argparse.ArgumentParser(prog="sdkclock", description=__doc__,
+                                 epilog="Also: 'sdkclock sbom PATH' writes CycloneDX SBOMs for PlatformIO projects.")
     ap.add_argument("path", help="firmware repository to scan")
     ap.add_argument("--market", type=_month, required=True,
                     help="month the product is first placed on the market, YYYY-MM")

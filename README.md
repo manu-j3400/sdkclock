@@ -12,6 +12,24 @@ $ sdkclock path/to/zmk --market 2027-12
 
 The exit code is 1 when any pinned SDK has a gap or is already end of life, so it can gate CI.
 
+## SBOMs for PlatformIO projects
+
+The CRA also requires a software bill of materials "in a commonly used and machine-readable format covering at the very least the top-level dependencies" (Annex I, Part II (1)), kept in the technical documentation from 11 December 2027. ESP-IDF (`idf.py sbom-create`) and Zephyr (`west spdx`) can make one; PlatformIO and the Arduino toolchain cannot. `sdkclock sbom` writes a CycloneDX 1.6 SBOM for each PlatformIO environment:
+
+```
+$ sdkclock sbom path/to/project --list          # environments found
+$ sdkclock sbom path/to/project --env esp32dev  # one SBOM to stdout
+$ sdkclock sbom path/to/project -o sbom/        # one file per environment
+```
+
+Each SBOM lists the platform release, the Arduino-ESP32 core and ESP-IDF it resolves to, every `lib_deps` entry (registry libraries, git URLs with their commit or tag, archives), and libraries vendored under `lib/` or `lib_extra_dirs`. Every component hangs directly off the product, which is the top-level dependency list Annex I asks for, and carries properties for where it was declared, the requirement as written, and whether it is pinned.
+
+Package URLs: GitHub dependencies and platforms get `pkg:github/...`. PlatformIO registry libraries get `pkg:generic/platformio/<owner>/<name>@<version>`, because `platformio` is only a candidate type in the purl spec. A range such as `~1.4.0` is recorded with its base version and `sdkclock:pinned=false`; build the project and read `.pio/libdeps` if you need the version that was actually resolved.
+
+To be alerted when a component is actively exploited (the CRA's 24-hour reporting duty, in force since 11 September 2026), upload the SBOM to [OWASP Dependency-Track](https://dependencytrack.org) 5.1 or later, which mirrors the CISA and EU known-exploited catalogs by default.
+
+Run on 1,036 environments across MeshCore, WLED, OpenMQTTGateway, ESPHome and Tasmota, every SBOM passed strict CycloneDX 1.6 schema validation.
+
 ## What it reads
 
 | SDK | Files |
@@ -62,6 +80,7 @@ sdkclock PATH --market YYYY-MM [--years 5] [--format md|json]
 
 - An unpinned `platform = espressif32` means "latest at build time" and is not reported. Forks such as Tasmota's platform are not mapped.
 - Libraries (MCUboot, ArduinoIoTCloud) don't pin an SDK, so there is nothing to report; the product that uses them does.
+- SBOMs list declared dependencies. Vendored libraries are listed whether or not PlatformIO's dependency finder links them into a given build (`sdkclock:linked=unknown`), and transitive dependencies of registry libraries are not resolved.
 - A vendor's policy can change, and some vendors sell extended support (Canonical for Zephyr, Silicon Labs SEMS). sdkclock reports published free support only.
 - It states dates. Whether backporting fixes yourself satisfies Art. 13 is a legal question, and this is not legal advice.
 
