@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (2026-12-17)
+
+- GitHub Action ("Firmware CRA check"): runs pqcfit's post-quantum inventory, sdkclock's SDK lifetime check and the PlatformIO SBOMs in one step, with a job summary, a report artifact, optional SARIF upload and opt-in failure settings.
+
 ## 0.3.0 (2026-12-15)
 
 - `sdkclock sbom`: CycloneDX 1.6 SBOMs for PlatformIO projects, one per environment, covering the platform, Arduino core, ESP-IDF, `lib_deps`, and vendored libraries (`lib/`, `lib_extra_dirs`), with package URLs.

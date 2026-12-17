@@ -1,0 +1,98 @@
+name: Firmware CRA check
+description: Post-quantum crypto inventory, SDK end of life vs your support period, and CycloneDX SBOMs for microcontroller firmware (EU Cyber Resilience Act)
+author: Manu Jawahar
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Firmware project directory to scan
+    default: "."
+  market:
+    description: Month the product is first placed on the EU market, YYYY-MM. Leave empty to skip the SDK lifetime check.
+    default: ""
+  support-years:
+    description: Promised support period in years (CRA minimum is 5)
+    default: "5"
+  chip:
+    description: Target chip for pqcfit's fit check (e.g. esp32s3, nrf52840, stm32f401). Empty means detect.
+    default: ""
+  link:
+    description: Radio link for pqcfit's frame counts (lora, meshtastic, ble, 802154, ...). Empty to skip.
+    default: ""
+  fail-on-pqc:
+    description: "Fail the job on pqcfit findings: never, blocked (a replacement does not fit) or broken (any quantum-vulnerable crypto)"
+    default: never
+  fail-on-sdk-gap:
+    description: Fail the job when an SDK is end of life or ends before the support period ("true"/"false")
+    default: "false"
+  sbom:
+    description: Write CycloneDX SBOMs for PlatformIO environments ("true"/"false")
+    default: "true"
+  upload-sarif:
+    description: "Upload pqcfit's SARIF to GitHub code scanning (needs the security-events: write permission; private repos need GitHub Advanced Security)"
+    default: "false"
+  python-version:
+    description: Python used to run the tools
+    default: "3.12"
+
+outputs:
+  report-dir:
+    description: Directory with all reports (CBOM, SARIF, Markdown, JSON, SBOMs)
+    value: ${{ steps.run.outputs.report-dir }}
+  pqcfit-exit:
+    description: pqcfit exit code
+    value: ${{ steps.run.outputs.pqcfit-exit }}
+  sdkclock-exit:
+    description: "sdkclock exit code (1: an SDK has a gap or is end of life)"
+    value: ${{ steps.run.outputs.sdkclock-exit }}
+  sbom-count:
+    description: Number of SBOMs written
+    value: ${{ steps.run.outputs.sbom-count }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install pqcfit and sdkclock
+      shell: bash
+      run: python -m pip install --quiet "pqcfit>=0.7,<0.8" "${{ github.action_path }}"
+    - name: Run checks
+      id: run
+      shell: bash
+      env:
+        FCC_PATH: ${{ inputs.path }}
+        FCC_OUT: ${{ runner.temp }}/firmware-cra-check
+        FCC_MARKET: ${{ inputs.market }}
+        FCC_YEARS: ${{ inputs.support-years }}
+        FCC_CHIP: ${{ inputs.chip }}
+        FCC_LINK: ${{ inputs.link }}
+        FCC_PQC_FAIL_ON: ${{ inputs.fail-on-pqc }}
+        FCC_SDK_FAIL: ${{ inputs.fail-on-sdk-gap }}
+        FCC_SBOM: ${{ inputs.sbom }}
+      run: |
+        echo "report-dir=$FCC_OUT" >> "$GITHUB_OUTPUT"
+        set +e
+        bash "${{ github.action_path }}/action/run.sh"
+        echo "status=$?" >> "$GITHUB_OUTPUT"
+        exit 0
+    - name: Upload reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: firmware-cra-check
+        path: ${{ runner.temp }}/firmware-cra-check
+        if-no-files-found: ignore
+    - name: Upload SARIF to code scanning
+      if: always() && inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ runner.temp }}/firmware-cra-check/pqcfit.sarif
+        category: pqcfit
+    - name: Apply fail settings
+      if: steps.run.outputs.status != '0'
+      shell: bash
+      run: exit 1

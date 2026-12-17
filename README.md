@@ -40,6 +40,38 @@ Run on 1,036 environments across MeshCore, WLED, OpenMQTTGateway, ESPHome and Ta
 | nRF Connect SDK | `west.yml` |
 | Mbed TLS | `build_info.h` / `version.h` |
 
+## GitHub Action
+
+One step runs three checks on every push and puts the results in the job summary and a `firmware-cra-check` artifact:
+
+1. **Quantum-vulnerable cryptography** with [pqcfit](https://github.com/manu-j3400/pqcfit): where the firmware uses RSA, ECDSA, ECDH, TLS and similar, whether the post-quantum replacement fits the chip, a CycloneDX CBOM, and SARIF for code scanning.
+2. **SDK end of life vs your support period** (sdkclock), when you give a market date.
+3. **CycloneDX SBOMs** for each PlatformIO environment.
+
+```yaml
+name: Firmware CRA check
+on: [push, pull_request]
+
+jobs:
+  cra:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write   # only needed with upload-sarif: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: manu-j3400/sdkclock@v0
+        with:
+          market: "2027-12"        # first placed on the EU market; omit to skip the lifetime check
+          support-years: 5
+          chip: esp32s3            # optional: pqcfit detects it otherwise
+          fail-on-pqc: never       # or: blocked, broken
+          fail-on-sdk-gap: false   # true fails the job on an end-of-life SDK
+          upload-sarif: false      # true sends pqcfit findings to code scanning
+```
+
+Outputs: `report-dir`, `pqcfit-exit`, `sdkclock-exit`, `sbom-count`. By default nothing fails the job; turn on `fail-on-pqc` or `fail-on-sdk-gap` once you have triaged the first report.
+
 ## On real projects
 
 Run on public firmware with a December 2027 launch and a five-year period (support owed to December 2032), as of 14 December 2026:

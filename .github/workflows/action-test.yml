@@ -1,0 +1,26 @@
+name: Action test
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the fixture
+        id: check
+        uses: ./
+        with:
+          path: tests/fixtures/pio_app
+          market: "2027-12"
+      - name: Check outputs
+        shell: bash
+        run: |
+          echo "pqcfit=${{ steps.check.outputs.pqcfit-exit }} sdkclock=${{ steps.check.outputs.sdkclock-exit }} sboms=${{ steps.check.outputs.sbom-count }}"
+          test "${{ steps.check.outputs.sbom-count }}" = "1"
+          test "${{ steps.check.outputs.sdkclock-exit }}" = "1"   # espressif32 6.13.0 ships ESP-IDF 4.4, end of life
+          d="${{ steps.check.outputs.report-dir }}"
+          test -s "$d/pqcfit.sarif" && test -s "$d/cbom.cdx.json" && test -s "$d/sdkclock.md"
+          grep -q ECDSA "$d/pqcfit.md"
