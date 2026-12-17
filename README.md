@@ -60,7 +60,7 @@ jobs:
       security-events: write   # only needed with upload-sarif: true
     steps:
       - uses: actions/checkout@v4
-      - uses: manu-j3400/sdkclock@v0.4.0
+      - uses: manu-j3400/sdkclock@v0.4.1
         with:
           market: "2027-12"        # first placed on the EU market; omit to skip the lifetime check
           support-years: 5

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 (2026-12-17)
+
+- Fix installing from source (and so the GitHub Action, which installs from its own checkout): packages are now declared explicitly, so the `action/` folder no longer breaks setuptools' discovery. Use `@v0.4.1`; `v0.4.0` does not install.
+
 ## 0.4.0 (2026-12-17)
 
 - GitHub Action ("Firmware CRA check"): runs pqcfit's post-quantum inventory, sdkclock's SDK lifetime check and the PlatformIO SBOMs in one step, with a job summary, a report artifact, optional SARIF upload and opt-in failure settings.
